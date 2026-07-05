@@ -24,7 +24,7 @@ class LocalCloudMasking:
         if sat_system == "landsat":
             self.idx_rgb = [3, 2, 1]        # B4 (Red), B3 (Green), B2 (Blue) -
             self.idx_features = [4, 5, 6]   # Infrared bands for ML modeling (B5, B6, B7)
-            self.scale_factor = 0.3         
+            self.scale_factor = 65535.0        
         else: # sentinel
             self.idx_rgb = [3, 2, 1]        # B4 (Red), B3 (Green), B2 (Blue)
             self.idx_features = [4, 5, 6]   # B8, B11, B12
@@ -78,7 +78,7 @@ class LocalCloudMasking:
                 
                 model = Ridge(alpha=0.1) if method == "linear" else KernelRidge(alpha=0.1, kernel='rbf', gamma=0.01)
                 
-                sample_indices = np.random.choice(len(X_train), size=min(2000, len(X_train)), replace=False)
+                sample_indices = np.random.choice(len(X_train), size=min(1000, len(X_train)), replace=False)
                 model.fit(X_train[sample_indices], Y_train[sample_indices])
                 
                 pred_flat = model.predict(X_test)
