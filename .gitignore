@@ -30,3 +30,4 @@ ee_ipl_uv/__pycache__/converters.cpython-314.pyc
 *.csv
 examples/sentinel2_wuerzburg_local/*
 examples/landsat_wuerzburg_local/*
+*.tif
