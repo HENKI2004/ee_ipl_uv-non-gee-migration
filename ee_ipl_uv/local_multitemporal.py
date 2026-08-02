@@ -167,20 +167,23 @@ class LocalCloudMasking:
         
         cloud_threshold = 0.04   
         shadow_threshold = -0.02 
+        min_red_reflectance = 0.10
         
         for cluster_id in range(n_clusters):
             cluster_mask = (raw_cluster_img == cluster_id)
             cluster_diff_values = signed_diff_red[cluster_mask]
-            
+            cluster_real_red = real_red[cluster_mask]
+
             if len(cluster_diff_values) > 0:
                 mean_cluster_diff = np.mean(cluster_diff_values)
-                
-                if mean_cluster_diff > cloud_threshold:
-                    final_cloud_mask[cluster_mask] = 2  # CLOUD
-                elif mean_cluster_diff < shadow_threshold:
-                    final_cloud_mask[cluster_mask] = 1  # SHADOW
-                else:
-                    final_cloud_mask[cluster_mask] = 0  # CLEAR
+                mean_cluster_real_red = np.mean(cluster_real_red)
+
+            if mean_cluster_diff > cloud_threshold and mean_cluster_real_red > min_red_reflectance:
+                final_cloud_mask[cluster_mask] = 2  # CLOUD 
+            elif mean_cluster_diff < shadow_threshold:
+                final_cloud_mask[cluster_mask] = 1  # SHADOW
+            else:
+                final_cloud_mask[cluster_mask] = 0  # CLEAR
                     
         return real_image_rgb, final_cloud_mask, background_rgb
     
