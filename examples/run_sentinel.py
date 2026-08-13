@@ -1,3 +1,8 @@
+#Prepare Sentinel-2 scenes for the local cloud-masking workflow
+#Raw and generated data are kept in the local `data` directory, which
+#should not be committed to the repository
+
+
 from pathlib import Path
 import numpy as np
 
@@ -20,19 +25,16 @@ from ee_ipl_uv.sentinel_prepare import (
 )
 
 
-SCENES_ROOT = Path(
-    "/home/julz/SentinelSeminarData/Scenes"
-)
+# Set this path to the directory containing the local Sentinel-2 data
+# Large raw and processed datasets are intentionally kept outside the repository
+DATA_ROOT = Path("/path/to/SentinelSeminarData")
 
-OUTPUT_DIR = Path(
-    "/home/julz/SentinelSeminarData/Processed"
-)
-
+SCENES_ROOT = DATA_ROOT / "Scenes"
+OUTPUT_DIR = DATA_ROOT / "Processed"
 TIME_SERIES_DIR = OUTPUT_DIR / "time_series"
 
-AOI_PATH = Path(
-    "/home/julz/ee_ipl_uv_branch/ee_ipl_uv_non_gee_migration/examples/Landkreis_Wuerzburg.geojson"
-)
+EXAMPLES_DIR = Path(__file__).resolve().parent
+AOI_PATH = EXAMPLES_DIR / "Landkreis_Wuerzburg.geojson"
 
 
 def process_date(
@@ -68,7 +70,7 @@ def process_date(
     processed_bands = {}
     processed_profiles = {}
 
-    # Klassifikationsmasken suchen
+    # Collect the classification masks for both SAFE products
     classification_mask_paths = []
 
     for safe_product in safe_products:
@@ -78,14 +80,14 @@ def process_date(
         print(f"  SAFE: {safe_product.name}")
         print(f"  Classification mask: {mask_path}")
 
-    # Klassifikationsmasken mosaikieren
+    # Mosaic the classification masks into one raster
     classification_mosaic, classification_mosaic_profile = (
         mosaic_classification_masks(
             classification_mask_paths
         )
     )
 
-    # Klassifikationsmasken auf AOI zuschneiden
+    # Clip the classification mosaic to the area of interest
     classification_clipped, classification_clipped_profile = (
         clip_multiband_array_to_aoi(
             array=classification_mosaic,
@@ -94,7 +96,7 @@ def process_date(
         )
     )
 
-    # Spektralbänder verarbeiten
+    # Mosaic and clip each required spectral band.
     for band_name in bands:
         print(f"\nProcessing {band_name}...")
 
@@ -119,7 +121,7 @@ def process_date(
 
         print(f"  Shape: {clipped.shape}")
 
-    # Klassifikationsmasken auf B02-Raster bringen
+    # Align the classification masks to the 10 m B02 grid
     classification_10m, classification_10m_profile = (
         resample_multiband_to_reference(
             source_array=classification_clipped,
@@ -129,7 +131,7 @@ def process_date(
         )
     )
 
-    # B11 und B12 auf 10 m resamplen
+    # Resample the 20 m SWIR bands to the common 10 m grid
     for band_name in ["B11", "B12"]:
         resampled, resampled_profile = (
             resample_to_reference(
@@ -143,7 +145,7 @@ def process_date(
         processed_bands[band_name] = resampled
         processed_profiles[band_name] = resampled_profile
 
-    # Cloud-Masken als Band 7 und 8 ergänzen
+    # Append the official opaque-cloud and cirrus masks
     processed_bands["OPAQUE"] = classification_10m[0]
     processed_bands["CIRRUS"] = classification_10m[1]
 

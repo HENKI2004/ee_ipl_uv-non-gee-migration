@@ -1,9 +1,12 @@
+#Verify that all prepared Sentinel-2 rasters share the same grid
+
 from pathlib import Path
 import rasterio
 
-TIME_SERIES_DIR = Path(
-    "/home/julz/SentinelSeminarData/Processed/time_series"
-)
+# Set this path to the directory containing the local Sentinel-2 data
+DATA_ROOT = Path("/path/to/SentinelSeminarData")
+
+TIME_SERIES_DIR = DATA_ROOT / "Processed" / "time_series"
 
 reference = None
 

@@ -1,3 +1,8 @@
+#Run and evaluate the local Sentinel-2 cloud-masking workflow
+#Input and output paths are resolved relative to the repository so the
+#script can be used without machine-specific path changes
+
+
 from pathlib import Path
 import csv
 
@@ -10,13 +15,13 @@ from matplotlib.colors import ListedColormap
 from ee_ipl_uv.local_multitemporal import LocalCloudMasking
 
 
-TIME_SERIES_DIR = Path(
-    "/home/julz/SentinelSeminarData/Processed/time_series"
-)
+# Set this path to the directory containing the local Sentinel-2 data
+# Large raw and processed datasets are intentionally kept outside the repository
+DATA_ROOT = Path("/path/to/SentinelSeminarData")
 
-OUTPUT_DIR = Path(
-    "/home/julz/SentinelSeminarData/Processed/cloud_masking"
-)
+TIME_SERIES_DIR = DATA_ROOT / "Processed" / "time_series"
+OUTPUT_DIR = DATA_ROOT / "Processed" / "cloud_masking"
+
 
 
 def write_mask(
@@ -126,7 +131,7 @@ def main() -> None:
     for index, tif_path in enumerate(model.tif_files):
         print(index, Path(tif_path).name)
 
-    # Same background methods used for the Landsat comparison.
+    # Background methods evaluated for Sentinel-2
     methods = [
 
         "linear",
@@ -134,8 +139,8 @@ def main() -> None:
         "persistence",
     ]
 
-    # Image 0 cannot be predicted because no earlier scene exists.
-    #test_indices = list(range(1, model.num_images))
+    # Skip the first image because no earlier scene is available
+    # Evaluate every scene that has at least one historical observation
     test_indices = list(range(1, model.num_images))
 
     all_results = []
@@ -168,20 +173,14 @@ def main() -> None:
                 real_image_raw
             )
 
-            # ------------------------------------------------------------
+           
             # Save visualization for report
-            # ------------------------------------------------------------
-
             figure_dir = OUTPUT_DIR / "figures"
             figure_dir.mkdir(
                 parents=True,
                 exist_ok=True,
             )
 
-            # Dateiname aus dem TIFF-Namen ableiten.
-            # Beispiel:
-            # sentinel_20250420_multiband.tif
-            # -> 20250420
             parts = reference_path.stem.split("_")
 
             if len(parts) > 1:
@@ -275,7 +274,7 @@ def main() -> None:
                 f"Saved report figure: {figure_path}"
             )
 
-            # Exclude pixels outside the AOI.
+            # Ignore pixels outside the area of interest
             valid_mask = real_image_raw[0] > 0
 
             result_all = evaluate_prediction(
